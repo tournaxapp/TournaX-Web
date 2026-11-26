@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin HQ - Tournax / KheloBD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&display=swap');
+        body { font-family: 'Rajdhani', sans-serif; background-color: #0b0f19; color: #e2e8f0; }
+        .font-orbitron { font-family: 'Orbitron', sans-serif; }
+        .glass-panel { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+    </style>
+</head>
+<body class="p-4 max-w-4xl mx-auto space-y-6">
+
+    <!-- PIN SECURITY OVERLAY -->
+    <div id="pinOverlay" class="fixed inset-0 z-50 bg-[#0b0f19] flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-sm p-6 rounded-2xl border border-red-500/30 text-center space-y-4">
+            <div class="w-16 h-16 bg-red-600/20 border border-red-500/40 rounded-2xl mx-auto flex items-center justify-center text-red-500 text-2xl">
+                <i class="fa-solid fa-lock"></i>
+            </div>
+            <h2 class="font-orbitron font-bold text-lg text-white">ADMIN HQ ACCESS</h2>
+            <input type="password" id="pinInput" placeholder="Enter 4-Digit PIN" class="w-full text-center bg-slate-900 border border-slate-700 text-white rounded-xl px-4 py-3 text-lg font-orbitron tracking-widest outline-none">
+            <button onclick="verifyPin()" class="w-full py-3 bg-red-600 hover:bg-red-500 text-white font-orbitron font-bold rounded-xl text-sm shadow-lg shadow-red-600/30">UNLOCK DASHBOARD</button>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD -->
+    <div id="adminContainer" class="hidden space-y-6">
+        
+        <!-- HEADER -->
+        <header class="glass-panel p-4 rounded-2xl flex items-center justify-between border-b border-slate-800">
+            <div>
+                <h1 class="font-orbitron font-bold text-xl text-white">ADMIN HQ CONTROL</h1>
+                <p class="text-xs text-slate-400">Tournax / KheloBD Realtime Management</p>
+            </div>
+            <span class="px-3 py-1 bg-emerald-950 border border-emerald-500/40 text-emerald-400 text-xs font-semibold rounded-lg">SYSTEM LIVE</span>
+        </header>
+
+        <!-- DASHBOARD GRID MODULES -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <button onclick="showSection('deposits')" class="glass-panel p-4 rounded-2xl text-left hover:border-blue-500/50 transition">
+                <div class="flex items-center justify-between mb-2">
+                    <i class="fa-solid fa-file-invoice-dollar text-blue-400 text-xl"></i>
+                    <span id="depBadge" class="bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <h3 class="font-orbitron font-bold text-xs text-white">Deposits</h3>
+                <p class="text-[10px] text-slate-400">Verify & Approve</p>
+            </button>
+
+            <button onclick="showSection('matches')" class="glass-panel p-4 rounded-2xl text-left hover:border-emerald-500/50 transition">
+                <i class="fa-solid fa-gamepad text-emerald-400 text-xl mb-2"></i>
+                <h3 class="font-orbitron font-bold text-xs text-white">Matches</h3>
+                <p class="text-[10px] text-slate-400">Create & Manage</p>
+            </button>
+
+            <button onclick="showSection('users')" class="glass-panel p-4 rounded-2xl text-left hover:border-purple-500/50 transition">
+                <i class="fa-solid fa-users text-purple-400 text-xl mb-2"></i>
+                <h3 class="font-orbitron font-bold text-xs text-white">Users & Wins</h3>
+                <p class="text-[10px] text-slate-400">Edit Balances</p>
+            </button>
+
+            <button onclick="showSection('settings')" class="glass-panel p-4 rounded-2xl text-left hover:border-amber-500/50 transition">
+                <i class="fa-solid fa-sliders text-amber-400 text-xl mb-2"></i>
+                <h3 class="font-orbitron font-bold text-xs text-white">App Settings</h3>
+                <p class="text-[10px] text-slate-400">Notices & Shop</p>
+            </button>
+        </div>
+
+        <!-- SECTION: DEPOSIT REQUESTS -->
+        <section id="sec-deposits" class="glass-panel p-5 rounded-2xl space-y-4">
+            <h2 class="font-orbitron font-bold text-sm text-white uppercase tracking-wider">Pending Deposit Requests</h2>
+            <div id="depositList" class="space-y-3">
+                <div class="text-center py-6 text-slate-500 text-xs">Loading deposit requests...</div>
+            </div>
+        </section>
+
+        <!-- SECTION: MATCH MANAGEMENT -->
+        <section id="sec-matches" class="glass-panel p-5 rounded-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="font-orbitron font-bold text-sm text-white uppercase tracking-wider">Matches Control</h2>
+                <button onclick="openCreateMatchModal()" class="px-3 py-1.5 bg-emerald-600 text-white font-orbitron font-bold text-xs rounded-xl">+ Add Match</button>
+            </div>
+            <div id="adminMatchesList" class="space-y-3">
+                <div class="text-center py-6 text-slate-500 text-xs">Loading matches...</div>
+            </div>
+        </section>
+
+        <!-- SECTION: USERS & WIN COUNT EDIT -->
+        <section id="sec-users" class="glass-panel p-5 rounded-2xl space-y-4">
+            <h2 class="font-orbitron font-bold text-sm text-white uppercase tracking-wider">Registered Players & Win Count</h2>
+            <input type="text" id="userSearch" onkeyup="filterUsers()" placeholder="Search user by name, email or mobile..." class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-4 py-2 text-xs outline-none">
+            <div id="usersList" class="space-y-3">
+                <div class="text-center py-6 text-slate-500 text-xs">Loading user directory...</div>
+            </div>
+        </section>
+
+        <!-- SECTION: APP SETTINGS & DEPOSIT RULES -->
+        <section id="sec-settings" class="glass-panel p-5 rounded-2xl space-y-4">
+            <h2 class="font-orbitron font-bold text-sm text-white uppercase tracking-wider">App Configurations</h2>
+            
+            <div class="space-y-3">
+                <div class="flex items-center justify-between bg-slate-900 p-3 rounded-xl border border-slate-800">
+                    <div>
+                        <p class="text-xs font-bold text-white">Require Deposit to Join Match</p>
+                        <p class="text-[10px] text-slate-400">Enforce minimum deposit before tournament entry</p>
+                    </div>
+                    <input type="checkbox" id="setReqDep" class="w-5 h-5 accent-blue-600">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Min Deposit Required (BDT)</label>
+                    <input type="number" id="setMinDep" placeholder="50" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Marquee Notice Text</label>
+                    <input type="text" id="setMarquee" placeholder="Welcome to Tournax..." class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">bKash Personal Number</label>
+                    <input type="text" id="setBkash" placeholder="017xxxxxxxx" class="w-full bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-xs outline-none">
+                </div>
+                <button onclick="saveAppSettings()" class="w-full py-2.5 bg-blue-600 text-white font-orbitron font-bold text-xs rounded-xl">SAVE SETTINGS</button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- JS LOGIC -->
+    <script>
+        const firebaseConfig = {
+            databaseURL: "https://tournax-b9fa7-default-rtdb.firebaseio.com"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        function verifyPin() {
+            const pin = document.getElementById('pinInput').value.trim();
+            db.ref('app_settings/admin_pin').once('value', snap => {
+                const realPin = snap.val() || '1234';
+                if (pin === realPin) {
+                    document.getElementById('pinOverlay').classList.add('hidden');
+                    document.getElementById('adminContainer').classList.remove('hidden');
+                    initAdmin();
+                } else {
+                    alert('Incorrect PIN!');
+                }
+            });
+        }
+
+        function initAdmin() {
+            loadDepositRequests();
+            loadAdminMatches();
+            loadUsers();
+            loadSettings();
+        }
+
+        function loadDepositRequests() {
+            db.ref('deposit_requests').on('value', snap => {
+                const reqs = snap.val() || {};
+                const keys = Object.keys(reqs);
+                const pending = keys.filter(k => reqs[k].status === 'Pending');
+                document.getElementById('depBadge').innerText = pending.length;
+
+                const container = document.getElementById('depositList');
+                if (!pending.length) {
+                    container.innerHTML = `<div class="text-center py-6 text-slate-500 text-xs">No pending deposit requests.</div>`;
+                    return;
+                }
+
+                container.innerHTML = pending.map(k => {
+                    const r = reqs[k];
+                    return `
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-white">${r.userName || 'Player'} (${r.method})</p>
+                                <p class="text-[10px] text-slate-400">Sender: ${r.sender} | Trx: ${r.trx}</p>
+                                <p class="font-orbitron font-bold text-emerald-400 text-xs">Amount: ৳${r.amount}</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="approveDeposit('${r.id}', '${r.uid}', ${r.amount})" class="px-3 py-1 bg-emerald-600 text-white font-orbitron font-bold text-[10px] rounded-lg">Approve</button>
+                                <button onclick="rejectDeposit('${r.id}')" class="px-3 py-1 bg-red-600 text-white font-orbitron font-bold text-[10px] rounded-lg">Reject</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            });
+        }
+
+        function approveDeposit(reqId, uid, amount) {
+            db.ref(`users/${uid}/deposit`).transaction(current => (current || 0) + amount);
+            db.ref(`deposit_requests/${reqId}`).update({ status: 'Approved' }).then(() => alert('Deposit Approved!'));
+        }
+
+        function rejectDeposit(reqId) {
+            db.ref(`deposit_requests/${reqId}`).update({ status: 'Rejected' }).then(() => alert('Deposit Rejected.'));
+        }
+
+        function loadUsers() {
+            db.ref('users').on('value', snap => {
+                const users = snap.val() || {};
+                const container = document.getElementById('usersList');
+                const keys = Object.keys(users);
+
+                container.innerHTML = keys.map(k => {
+                    const u = users[k];
+                    return `
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-white">${u.name || 'Player'}</p>
+                                <p class="text-[10px] text-slate-400">${u.email} | WA: ${u.whatsapp || 'N/A'}</p>
+                                <p class="text-[10px] text-amber-400">Dep: ৳${u.deposit || 0} | Win: ৳${u.winning || 0} | Wins: ${u.wins || 0}</p>
+                            </div>
+                            <button onclick="editUserWins('${k}', ${u.wins || 0})" class="px-3 py-1 bg-blue-600 text-white font-orbitron font-bold text-[10px] rounded-lg">Edit Wins</button>
+                        </div>
+                    `;
+                }).join('');
+            });
+        }
+
+        function editUserWins(uid, currentWins) {
+            const wins = prompt('Enter new Win Count:', currentWins);
+            if (wins !== null) {
+                db.ref(`users/${uid}`).update({ wins: parseInt(wins) || 0 }).then(() => alert('Win Count Updated!'));
+            }
+        }
+
+        function loadAdminMatches() {
+            db.ref('matches').on('value', snap => {
+                const matches = snap.val() || {};
+                const container = document.getElementById('adminMatchesList');
+                const keys = Object.keys(matches);
+
+                container.innerHTML = keys.map(k => {
+                    const m = matches[k];
+                    return `
+                        <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+                            <div>
+                                <p class="text-xs font-bold text-white">${m.title}</p>
+                                <p class="text-[10px] text-slate-400">Category: ${m.category} | Fee: ৳${m.entryFee}</p>
+                            </div>
+                            <button onclick="deleteMatch('${k}')" class="px-3 py-1 bg-red-600 text-white font-orbitron font-bold text-[10px] rounded-lg">Delete</button>
+                        </div>
+                    `;
+                }).join('');
+            });
+        }
+
+        function deleteMatch(id) {
+            if (confirm('Delete this match?')) {
+                db.ref(`matches/${id}`).remove();
+            }
+        }
+
+        function loadSettings() {
+            db.ref('app_settings').once('value', snap => {
+                const s = snap.val() || {};
+                document.getElementById('setReqDep').checked = s.require_deposit_for_match || false;
+                document.getElementById('setMinDep').value = s.min_deposit_to_join || 0;
+                document.getElementById('setMarquee').value = s.marquee || '';
+                document.getElementById('setBkash').value = s.bkash_num || '';
+            });
+        }
+
+        function saveAppSettings() {
+            db.ref('app_settings').update({
+                require_deposit_for_match: document.getElementById('setReqDep').checked,
+                min_deposit_to_join: parseFloat(document.getElementById('setMinDep').value) || 0,
+                marquee: document.getElementById('setMarquee').value.trim(),
+                bkash_num: document.getElementById('setBkash').value.trim()
+            }).then(() => alert('Settings Saved!'));
+        }
+    </script>
+</body>
+</html>
